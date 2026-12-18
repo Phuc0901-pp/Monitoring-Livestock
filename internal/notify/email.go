@@ -6,6 +6,7 @@ import (
 	"crypto/tls"
 	"errors"
 	"fmt"
+	"net"
 	"net/smtp"
 	"os"
 	"strings"
@@ -127,6 +128,13 @@ func (d *EmailDispatcher) SendAlert(dedupKey, subject, body string) error {
 
 	if dedupKey != "" {
 		d.mu.Lock()
+		if len(d.sentAt) > 256 {
+			for k, ts := range d.sentAt {
+				if now.Sub(ts) >= d.dedupTTL {
+					delete(d.sentAt, k)
+				}
+			}
+		}
 		d.sentAt[dedupKey] = now
 		d.mu.Unlock()
 	}
@@ -150,9 +158,15 @@ func (d *EmailDispatcher) sendWithRetry(to, subject, body string) error {
 
 func (d *EmailDispatcher) sendSMTP(to, subject, body string) error {
 	addr := d.cfg.Host + ":" + d.cfg.Port
-	client, err := smtp.Dial(addr)
+	conn, err := net.DialTimeout("tcp", addr, 8*time.Second)
 	if err != nil {
 		return fmt.Errorf("smtp dial %s: %w", addr, err)
+	}
+	_ = conn.SetDeadline(time.Now().Add(15 * time.Second))
+	client, err := smtp.NewClient(conn, d.cfg.Host)
+	if err != nil {
+		_ = conn.Close()
+		return fmt.Errorf("smtp client %s: %w", addr, err)
 	}
 	defer client.Close()
 

@@ -163,6 +163,13 @@ func (il *InboundLimiter) Allow(key string, now time.Time) InboundDecision {
 	defer il.mu.Unlock()
 
 	cutoff := now.Add(-il.window)
+	if len(il.entries) > 500 {
+		for k, ts := range il.entries {
+			if len(ts) == 0 || !ts[len(ts)-1].After(cutoff) {
+				delete(il.entries, k)
+			}
+		}
+	}
 	timestamps := il.entries[key]
 
 	// Evict timestamps outside the sliding window.

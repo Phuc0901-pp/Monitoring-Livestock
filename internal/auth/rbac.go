@@ -148,12 +148,22 @@ func normalizeJSONSnapshot(raw string) string {
 	return string(b)
 }
 
+const maxAuditMemoryLogs = 5000
+
 // AuditStore is a thread-safe, append-only audit log repository with optional JSONL persistence.
 type AuditStore struct {
-	mu       sync.RWMutex
-	seq      uint64
-	logs     []domain.AuditLog
-	filePath string
+	mu          sync.RWMutex
+	seq         uint64
+	logs        []domain.AuditLog
+	filePath    string
+	writeErrLog func(error)
+}
+
+// SetWriteErrorLogger registers a callback invoked when audit file persistence fails.
+func (s *AuditStore) SetWriteErrorLogger(fn func(error)) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.writeErrLog = fn
 }
 
 // NewAuditStore constructs an empty in-memory AuditStore.
@@ -217,12 +227,25 @@ func (s *AuditStore) Record(log domain.AuditLog) domain.AuditLog {
 	log.PostState = normalizeJSONSnapshot(log.PostState)
 
 	s.logs = append(s.logs, log)
+	if len(s.logs) > maxAuditMemoryLogs {
+		trim := len(s.logs) - maxAuditMemoryLogs
+		s.logs = append([]domain.AuditLog(nil), s.logs[trim:]...)
+	}
 	if s.filePath != "" {
-		if b, err := json.Marshal(log); err == nil {
-			if f, openErr := os.OpenFile(s.filePath, os.O_CREATE|os.O_APPEND|os.O_WRONLY, 0o600); openErr == nil {
-				_, _ = f.Write(append(b, '\n'))
-				_ = f.Close()
+		b, err := json.Marshal(log)
+		if err != nil {
+			if s.writeErrLog != nil {
+				s.writeErrLog(fmt.Errorf("marshal audit entry: %w", err))
 			}
+		} else if f, openErr := os.OpenFile(s.filePath, os.O_CREATE|os.O_APPEND|os.O_WRONLY, 0o600); openErr != nil {
+			if s.writeErrLog != nil {
+				s.writeErrLog(fmt.Errorf("open audit file %s: %w", s.filePath, openErr))
+			}
+		} else {
+			if _, wErr := f.Write(append(b, '\n')); wErr != nil && s.writeErrLog != nil {
+				s.writeErrLog(fmt.Errorf("write audit file %s: %w", s.filePath, wErr))
+			}
+			_ = f.Close()
 		}
 	}
 	return log

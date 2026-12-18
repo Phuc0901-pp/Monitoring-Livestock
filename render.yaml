@@ -1,0 +1,49 @@
+services:
+  - type: web
+    name: tbsg-monitoring-livestock
+    runtime: docker
+    dockerfilePath: ./Dockerfile
+    plan: free
+    region: singapore
+    branch: main
+    autoDeploy: true
+    healthCheckPath: /api/v1/healthz
+    envVars:
+      - key: AUTH_MODE
+        value: enforced
+      - key: DATA_DIR
+        value: /tmp/data
+      - key: DATAMARS_SYNC_INTERVAL_SEC
+        value: "180"
+      - key: SMTP_HOST
+        value: smtp.gmail.com
+      - key: SMTP_PORT
+        value: "587"
+      - key: ALERT_FROM_NAME
+        value: TBSG Monitoring Livestock
+      - key: TRUSTED_PROXY_CIDRS
+        value: 10.0.0.0/8,172.16.0.0/12,192.168.0.0/16,127.0.0.1/32,::1/128
+      - key: JWT_SECRET
+        sync: false
+      - key: ADMIN_EMAIL
+        sync: false
+      - key: ADMIN_PASSWORD
+        sync: false
+      - key: DATAMARS_EMAIL
+        sync: false
+      - key: DATAMARS_PASSWORD
+        sync: false
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_PUBLISHABLE_KEY
+        sync: false
+      - key: SUPABASE_SECRET_KEY
+        sync: false
+      - key: SUPABASE_JWKS_URL
+        sync: false
+      - key: SMTP_USER
+        sync: false
+      - key: SMTP_APP_PASSWORD
+        sync: false
+      - key: ALERT_EMAIL_TO
+        sync: false

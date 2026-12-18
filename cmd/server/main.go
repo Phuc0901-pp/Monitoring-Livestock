@@ -15,10 +15,12 @@ import (
 
 	"livestock-monitor/internal/api"
 	"livestock-monitor/internal/auth"
+	"livestock-monitor/internal/datamars"
 	"livestock-monitor/internal/notify"
 	"livestock-monitor/internal/obs"
 	"livestock-monitor/internal/ratelimit"
 	"livestock-monitor/internal/simulator"
+	"livestock-monitor/internal/store"
 )
 
 // loadDotEnv loads KEY=VALUE pairs from path into the process environment
@@ -73,18 +75,65 @@ func main() {
 			logger.Info("audit_file_ready", "path", auditPath)
 		}
 	}
+	auditStore.SetWriteErrorLogger(func(err error) {
+		logger.Warn("audit_file_write_failed", "error", err.Error())
+	})
 
 	authEnforced := strings.EqualFold(strings.TrimSpace(os.Getenv("AUTH_MODE")), "enforced")
 	notifier := notify.NewEmailDispatcher(notify.EmailConfigFromEnv())
 	logger.Info("notifier_initialized", "email_enabled", notifier.Enabled(), "auth_enforced", authEnforced)
 
+	simStore := simulator.NewMultiFarmStore()
+
+	supabaseSyncer := store.NewSyncer(store.NewSupabaseClient(store.SupabaseConfigFromEnv()), logger)
+	schemaCtx, schemaCancel := context.WithTimeout(context.Background(), 4*time.Second)
+	sbStatus := supabaseSyncer.CheckSchema(schemaCtx)
+	schemaCancel()
+	logger.Info("supabase_initialized", "enabled", sbStatus.Enabled, "schema_ready", sbStatus.SchemaReady, "status", sbStatus.Message)
+
+	dmCfg := datamars.ConfigFromEnv()
+
+	if dmCfg.Enabled() {
+		logger.Info("datamars_connector_enabled", "base_url", dmCfg.BaseURL, "interval_sec", int(dmCfg.Interval.Seconds()))
+	} else if sbStatus.SchemaReady {
+		seedCtx, seedCancel := context.WithTimeout(context.Background(), 30*time.Second)
+		snap := simStore.ExportSnapshot()
+		seedRes, seedErr := supabaseSyncer.SeedIfEmpty(seedCtx, store.SeedPayload{
+			Farms:        snap.Farms,
+			Gateways:     snap.Gateways,
+			Readers:      snap.Readers,
+			Tags:         snap.Tags,
+			Animals:      snap.Animals,
+			Heats:        snap.Heats,
+			ReproIssues:  snap.ReproIssues,
+			HealthAlerts: snap.HealthAlerts,
+			Tickets:      snap.Tickets,
+			Events:       snap.Events,
+			Alerts:       snap.Alerts,
+		})
+		seedCancel()
+		if seedErr != nil {
+			logger.Warn("supabase_seed_failed", "error", seedErr.Error())
+		} else {
+			logger.Info("supabase_seed_completed",
+				"skipped", seedRes.Skipped,
+				"farms", seedRes.Farms,
+				"animals", seedRes.Animals,
+				"tags", seedRes.Tags,
+				"health_alerts", seedRes.HealthAlerts,
+				"heat_alerts", seedRes.HeatAlerts,
+			)
+		}
+	}
+
 	handler := api.NewRouter(api.Config{
-		Store:          simulator.NewMultiFarmStore(),
+		Store:          simStore,
 		AuditStore:     auditStore,
 		TokenManager:   auth.NewTokenManager(os.Getenv("JWT_SECRET")),
 		Users:          auth.NewUserStoreFromEnv(),
 		AuthEnforced:   authEnforced,
 		Notifier:       notifier,
+		Supabase:       supabaseSyncer,
 		InboundLimiter: ratelimit.NewInboundLimiter(240, time.Minute),
 		IngestLimiter:  ratelimit.NewTokenBucketLimiter(60, 15, 300, 75),
 		Deduplicator:   ratelimit.NewDeduplicator(5 * time.Minute),
@@ -106,6 +155,14 @@ func main() {
 
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
+
+	if dmCfg.Enabled() {
+		var sbTarget *store.Syncer
+		if sbStatus.SchemaReady {
+			sbTarget = supabaseSyncer
+		}
+		datamars.NewWorker(datamars.NewClient(dmCfg), simStore, sbTarget, breaker, logger, dmCfg.Interval).Start(ctx)
+	}
 
 	go func() {
 		logger.Info("server_starting", "entryPoint", "cli", "addr", "http://localhost:"+port)

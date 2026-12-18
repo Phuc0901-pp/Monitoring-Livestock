@@ -349,3 +349,33 @@ func TestActivityHerdAnimalProfileAndEvents(t *testing.T) {
 		t.Fatalf("expected >= 2 events on VN-Van Chuc, got %d", len(evList))
 	}
 }
+
+func TestExportSnapshot_UniqueConstraintsAndEIDs(t *testing.T) {
+	snap := NewMultiFarmStore().ExportSnapshot()
+	if len(snap.Farms) != 12 || len(snap.Animals) == 0 || len(snap.Tags) == 0 {
+		t.Fatalf("unexpected snapshot counts: farms=%d animals=%d tags=%d", len(snap.Farms), len(snap.Animals), len(snap.Tags))
+	}
+	seenEID := make(map[string]string, len(snap.Animals))
+	seenFarmVID := make(map[string]bool, len(snap.Animals))
+	for _, a := range snap.Animals {
+		if !IsValidISO11784EID(a.EID) {
+			t.Fatalf("invalid EID %q on animal %s", a.EID, a.ID)
+		}
+		if prev, ok := seenEID[a.EID]; ok {
+			t.Fatalf("duplicate EID %q on animals %s and %s", a.EID, prev, a.ID)
+		}
+		seenEID[a.EID] = a.ID
+		k := a.FarmID + "|" + a.VID
+		if seenFarmVID[k] {
+			t.Fatalf("duplicate (farm_id, vid) %q", k)
+		}
+		seenFarmVID[k] = true
+	}
+	seenMAC := make(map[string]bool, len(snap.Gateways))
+	for _, g := range snap.Gateways {
+		if seenMAC[g.MAC] {
+			t.Fatalf("duplicate gateway MAC %q", g.MAC)
+		}
+		seenMAC[g.MAC] = true
+	}
+}

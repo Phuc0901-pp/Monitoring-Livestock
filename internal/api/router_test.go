@@ -527,3 +527,95 @@ func TestLoginPageRoute(t *testing.T) {
 		t.Fatalf("GET /img/tanbao-agtech-logo.png status = %d, want 200", rrLogo.Code)
 	}
 }
+
+func TestSecurityHardening_ProxySpoofingLoginLimitAndSecureCookie(t *testing.T) {
+	now := time.Date(2026, 12, 18, 5, 10, 0, 0, time.UTC)
+	users := auth.NewUserStoreFromEnv()
+	users.AddUser(auth.UserRecord{
+		ID:           "usr-sec-01",
+		Email:        "sec@tbsg.vn",
+		PasswordHash: auth.HashPassword("sec-pass-123"),
+		Context: domain.UserContext{
+			UserID:   "usr-sec-01",
+			Role:     domain.RoleSystemOwner,
+			TenantID: simulator.TenantID,
+		},
+	})
+	h := NewRouter(Config{
+		Store:            simulator.NewMultiFarmStore(),
+		AuditStore:       auth.NewAuditStore(),
+		Users:            users,
+		InboundLimiter:   ratelimit.NewInboundLimiter(2, time.Minute),
+		LoginLimiter:     ratelimit.NewInboundLimiter(3, time.Minute),
+		IngestLimiter:    ratelimit.NewTokenBucketLimiter(60, 1, 100, 10),
+		Deduplicator:     ratelimit.NewDeduplicator(5 * time.Minute),
+		SyncBreaker:      ratelimit.NewCircuitBreaker(5, 30*time.Second),
+		Metrics:          obs.NewMetrics(),
+		WebDir:           t.TempDir(),
+		TrustedProxyCIDR: "10.0.0.0/8",
+		NowFn:            func() time.Time { return now },
+	})
+
+	// 1. Untrusted direct RemoteAddr cannot spoof X-Forwarded-For to bypass InboundLimiter.
+	for i := 0; i < 2; i++ {
+		req := httptest.NewRequest(http.MethodGet, "/api/v1/healthz", nil)
+		req.RemoteAddr = "198.51.100.42:12345"
+		req.Header.Set("X-Forwarded-For", "203.0.113."+string(rune('1'+i)))
+		rr := httptest.NewRecorder()
+		h.ServeHTTP(rr, req)
+		if rr.Code != http.StatusOK {
+			t.Fatalf("req %d unexpected status=%d", i, rr.Code)
+		}
+	}
+	spoofed := httptest.NewRequest(http.MethodGet, "/api/v1/healthz", nil)
+	spoofed.RemoteAddr = "198.51.100.42:12346"
+	spoofed.Header.Set("X-Forwarded-For", "203.0.113.99")
+	rrSpoof := httptest.NewRecorder()
+	h.ServeHTTP(rrSpoof, spoofed)
+	if rrSpoof.Code != http.StatusTooManyRequests {
+		t.Fatalf("expected X-Forwarded-For spoof from untrusted IP to hit 429, got %d", rrSpoof.Code)
+	}
+
+	// 2. Trusted proxy sets X-Forwarded-Proto=https -> session cookie has Secure=true,
+	//    and LoginLimiter enforces dedicated rate limit after 3 attempts.
+	hLogin := NewRouter(Config{
+		Store:            simulator.NewMultiFarmStore(),
+		AuditStore:       auth.NewAuditStore(),
+		Users:            users,
+		InboundLimiter:   ratelimit.NewInboundLimiter(20, time.Minute),
+		LoginLimiter:     ratelimit.NewInboundLimiter(3, time.Minute),
+		IngestLimiter:    ratelimit.NewTokenBucketLimiter(60, 1, 100, 10),
+		Deduplicator:     ratelimit.NewDeduplicator(5 * time.Minute),
+		SyncBreaker:      ratelimit.NewCircuitBreaker(5, 30*time.Second),
+		Metrics:          obs.NewMetrics(),
+		WebDir:           t.TempDir(),
+		TrustedProxyCIDR: "10.0.0.0/8",
+		NowFn:            func() time.Time { return now },
+	})
+	var sawSecureCookie bool
+	for attempt := 0; attempt < 4; attempt++ {
+		body, _ := json.Marshal(map[string]string{"email": "sec@tbsg.vn", "password": "sec-pass-123"})
+		req := httptest.NewRequest(http.MethodPost, "/api/v1/auth/login", bytes.NewReader(body))
+		req.RemoteAddr = "10.0.0.5:50000"
+		req.Header.Set("X-Forwarded-For", "203.0.113.77")
+		req.Header.Set("X-Forwarded-Proto", "https")
+		req.Header.Set("Content-Type", "application/json")
+		rr := httptest.NewRecorder()
+		hLogin.ServeHTTP(rr, req)
+		if attempt < 3 {
+			if rr.Code != http.StatusOK {
+				t.Fatalf("login attempt %d status=%d, want 200", attempt, rr.Code)
+			}
+			for _, c := range rr.Result().Cookies() {
+				if c.Name == "datamars_session" && c.Secure {
+					sawSecureCookie = true
+				}
+			}
+		} else if rr.Code != http.StatusTooManyRequests {
+			t.Fatalf("4th login attempt expected 429 from LoginLimiter, got %d", rr.Code)
+		}
+	}
+	if !sawSecureCookie {
+		t.Fatal("expected Secure flag on datamars_session cookie when X-Forwarded-Proto=https")
+	}
+}
