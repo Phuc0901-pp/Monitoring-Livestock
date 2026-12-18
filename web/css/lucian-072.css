@@ -1,0 +1,268 @@
+/* Lucian UX/UI Prompt #072 · MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/#072 */
+/* Adapted for fluid full-width Correlated Alerts P0-P3 feed with collapsing acknowledge animation and expandable root-cause details. */
+
+.u072 {
+  position: relative;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  padding: 18px;
+  border-radius: 20px;
+  background: var(--ux-surface);
+  box-shadow: 0 0 0 1px var(--ux-line), var(--shadow-sm);
+}
+
+.u072-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 0 2px 12px;
+}
+
+.u072-head b {
+  font-size: 16px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+
+.u072-head small {
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--ux-ink-3);
+}
+
+.u072-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.u072-it {
+  display: grid;
+  grid-template-rows: 1fr;
+  transition: grid-template-rows 0.45s var(--ux-ease) 0.12s, margin 0.45s var(--ux-ease) 0.12s;
+  margin-bottom: 10px;
+}
+
+.u072-it:last-child {
+  margin-bottom: 0;
+}
+
+.u072-it > div {
+  min-height: 0;
+  overflow: hidden;
+}
+
+.u072-it.gone {
+  grid-template-rows: 0fr;
+  margin-bottom: 0;
+}
+
+.u072-a {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 14px 14px 14px 16px;
+  border-radius: 16px;
+  --c: var(--ux-accent);
+  background: color-mix(in srgb, var(--c) 9%, var(--ux-surface));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--c) 24%, transparent);
+  transition: transform 0.4s var(--ux-ease), opacity 0.3s;
+}
+
+.u072-a.sev-p0 { --c: var(--ux-danger); }
+.u072-a.sev-p1 { --c: var(--ux-warn); }
+.u072-a.sev-p2 { --c: var(--ux-accent); }
+.u072-a.sev-p3 { --c: var(--ux-mint); }
+
+.u072-a::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 12px;
+  bottom: 12px;
+  width: 4px;
+  border-radius: 0 4px 4px 0;
+  background: var(--c);
+}
+
+.u072-it.gone .u072-a {
+  transform: translateX(36px);
+  opacity: 0;
+}
+
+.u072-ic {
+  width: 30px;
+  height: 30px;
+  flex: none;
+  border-radius: 9px;
+  display: grid;
+  place-items: center;
+  background: var(--c);
+  color: var(--ux-accent-ink);
+}
+
+.u072-ic svg {
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.u072-tx {
+  flex: 1;
+  min-width: 0;
+}
+
+.u072-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 4px;
+}
+
+.u072-tx b {
+  display: block;
+  font-size: 14px;
+  font-weight: 760;
+  letter-spacing: -0.01em;
+  color: var(--ux-ink);
+}
+
+.u072-tx p {
+  margin: 4px 0 0;
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: var(--ux-ink-2);
+}
+
+.u072-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-top: 8px;
+}
+
+.u072-more {
+  border: 0;
+  padding: 6px 0;
+  min-height: 36px;
+  background: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 12.5px;
+  font-weight: 740;
+  color: var(--c);
+}
+
+.u072-more svg {
+  width: 12px;
+  height: 12px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.4;
+  stroke-linecap: round;
+  transition: transform 0.35s var(--ux-spring);
+}
+
+.u072-more[aria-expanded="true"] svg {
+  transform: rotate(180deg);
+}
+
+.u072-ack-btn {
+  min-height: 36px;
+  padding: 0 12px;
+  border-radius: 10px;
+  border: 1px solid color-mix(in srgb, var(--c) 38%, transparent);
+  background: var(--ux-surface);
+  color: var(--ux-ink);
+  font-size: 12px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  transition: background-color 0.2s, transform 0.25s var(--ux-spring);
+}
+
+.u072-ack-btn:hover {
+  background: color-mix(in srgb, var(--c) 12%, var(--ux-surface));
+}
+
+.u072-ack-btn:active {
+  transform: scale(0.95);
+}
+
+.u072-log {
+  display: grid;
+  grid-template-rows: 0fr;
+  transition: grid-template-rows 0.4s var(--ux-ease);
+}
+
+.u072-log.on {
+  grid-template-rows: 1fr;
+}
+
+.u072-log > div {
+  min-height: 0;
+  overflow: hidden;
+}
+
+.u072-log code {
+  display: block;
+  margin-top: 8px;
+  padding: 10px;
+  border-radius: 10px;
+  background: var(--ux-surface);
+  box-shadow: inset 0 0 0 1px var(--ux-line);
+  font: 600 11.5px/1.6 var(--font-mono);
+  color: var(--ux-ink-2);
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.u072-calm {
+  display: none;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 28px 16px;
+  gap: 10px;
+  text-align: center;
+}
+
+.u072.is-clear .u072-calm {
+  display: flex;
+}
+
+.u072-calm i {
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: var(--status-ok-bg);
+  color: var(--status-ok);
+}
+
+.u072-calm i svg {
+  width: 24px;
+  height: 24px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.u072-calm b {
+  font-size: 14.5px;
+  font-weight: 760;
+}

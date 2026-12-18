@@ -1,0 +1,101 @@
+/* Lucian UX/UI Prompt #047 · MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/#047 */
+/* Adapted segmented control for bilingual toggle (vi-VN / en-GB), sub-view switches, and triage filters. */
+
+.u047-seg {
+  position: relative;
+  display: inline-grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  max-width: 100%;
+  padding: 4px;
+  border-radius: 16px;
+  background: var(--ux-surface-2);
+  box-shadow: inset 0 0 0 1px var(--ux-line);
+}
+
+.u047-seg.is-compact {
+  border-radius: 999px;
+  padding: 3px;
+}
+
+.u047-knob {
+  position: absolute;
+  top: 4px;
+  bottom: 4px;
+  left: var(--l, 4px);
+  right: var(--r, 4px);
+  border-radius: 12px;
+  background: var(--ux-surface);
+  box-shadow: 0 4px 12px -6px var(--ux-shadow-strong), 0 0 0 1px var(--ux-line);
+  pointer-events: none;
+}
+
+.u047-seg.is-compact .u047-knob {
+  top: 3px;
+  bottom: 3px;
+  border-radius: 999px;
+}
+
+.u047-seg.go-r .u047-knob {
+  transition: right 0.3s var(--ux-ease), left 0.5s var(--ux-spring) 0.07s;
+}
+
+.u047-seg.go-l .u047-knob {
+  transition: left 0.3s var(--ux-ease), right 0.5s var(--ux-spring) 0.07s;
+}
+
+.u047-opt {
+  position: relative;
+  z-index: 1;
+  min-height: 38px;
+  border: 0;
+  padding: 0 14px;
+  border-radius: 12px;
+  background: none;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--ux-ink-3);
+  white-space: nowrap;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  transition: color 0.3s, transform 0.3s var(--ux-spring);
+}
+
+.u047-seg.is-compact .u047-opt {
+  min-height: 38px;
+  padding: 0 12px;
+  border-radius: 999px;
+  font-size: 12.5px;
+}
+
+.u047-opt:hover {
+  color: var(--ux-ink-2);
+}
+
+.u047-opt:active {
+  transform: scale(0.95);
+}
+
+.u047-opt[aria-checked="true"] {
+  color: var(--ux-ink);
+}
+
+.u047-opt:focus-visible {
+  outline: 2px solid var(--ux-accent);
+  outline-offset: 2px;
+}
+
+@media (max-width: 760px) {
+  .u047-seg:not(.is-compact) {
+    width: 100%;
+  }
+  .u047-seg:not(.is-compact) .u047-opt {
+    white-space: normal;
+    text-align: center;
+    line-height: 1.2;
+    padding: 6px 10px;
+    font-size: 12.5px;
+  }
+}

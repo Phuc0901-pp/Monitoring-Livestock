@@ -1,0 +1,103 @@
+/* Lucian UX/UI Prompt #039 · MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/#039 */
+/* Adapted for full-width responsive Command Center 5-tab navigation bar while preserving the sliding pill geometry and spring motion. */
+
+.u039 {
+  position: relative;
+  width: 100%;
+}
+
+.u039-tabs {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 5px;
+  border-radius: 999px;
+  background: var(--ux-surface);
+  box-shadow: 0 0 0 1px var(--ux-line), var(--shadow-sm);
+  overflow-x: auto;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+}
+
+.u039-tabs::-webkit-scrollbar {
+  display: none;
+}
+
+.u039-pill {
+  position: absolute;
+  left: 0;
+  top: 5px;
+  bottom: 5px;
+  width: var(--w, 120px);
+  border-radius: 999px;
+  background: var(--ux-ink);
+  transform: translateX(var(--x, 5px));
+  box-shadow: 0 8px 16px -10px var(--ux-shadow-strong);
+  transition: transform 0.5s var(--ux-spring), width 0.5s var(--ux-spring);
+  pointer-events: none;
+}
+
+.u039-tab {
+  position: relative;
+  z-index: 1;
+  flex: 1 0 auto;
+  min-height: 44px;
+  border: 0;
+  padding: 0 16px;
+  border-radius: 999px;
+  background: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  font-size: 13.5px;
+  font-weight: 700;
+  color: var(--ux-ink-2);
+  white-space: nowrap;
+  transition: color 0.35s var(--ux-ease);
+}
+
+.u039-tab:hover {
+  color: var(--ux-ink);
+}
+
+.u039-tab[aria-selected="true"] {
+  color: var(--ux-surface);
+}
+
+.u039-tab:focus-visible {
+  outline: 2px solid var(--ux-accent);
+  outline-offset: 2px;
+}
+
+.u039-tab svg {
+  width: 16px;
+  height: 16px;
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.u039-count {
+  padding: 2px 7px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  background: var(--ux-accent-soft);
+  color: var(--ux-accent);
+}
+
+.u039-tab[aria-selected="true"] .u039-count {
+  background: rgba(255, 255, 255, 0.22);
+  color: var(--ux-surface);
+}
+
+:root[data-theme="dark"] .u039-tab[aria-selected="true"] .u039-count {
+  background: rgba(11, 14, 20, 0.28);
+  color: var(--ux-surface);
+}

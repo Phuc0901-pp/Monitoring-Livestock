@@ -1,0 +1,473 @@
+openapi: 3.1.0
+info:
+  title: Datamars Multi-Farm Livestock & Device Monitoring API
+  version: 1.0.0
+  description: >
+    Multi-tenant, multi-farm REST API for monitoring 12 Datamars Vietnam dairy
+    farms (tenant tbsg-vn) across Reproduction, Health & Suspected Injury Triage,
+    Device Inventory (Gateways, Active Tags, XR5000 Readers), Root-Cause Alert
+    Correlation, Field Maintenance Tickets, Telemetry Ingestion, and Immutable
+    Audit Logs (ISO 11784/11785, ICAR ADE, ISO 8601 UTC, SI/UCUM units, RFC 9457).
+servers:
+  - url: http://localhost:8080
+    description: Local development server
+security:
+  - UserRoleHeader: []
+    UserIDHeader: []
+components:
+  securitySchemes:
+    UserRoleHeader:
+      type: apiKey
+      in: header
+      name: X-User-Role
+      description: Caller RBAC role (SYSTEM_OWNER, FARM_MANAGER, VET_BREEDER, DEVICE_TECH)
+    UserIDHeader:
+      type: apiKey
+      in: header
+      name: X-User-ID
+      description: Caller user identifier
+  headers:
+    RateLimit-Limit:
+      description: Maximum requests permitted in the current window.
+      schema:
+        type: integer
+    RateLimit-Remaining:
+      description: Remaining requests permitted in the current window.
+      schema:
+        type: integer
+    RateLimit-Reset:
+      description: Seconds until the rate limit window resets.
+      schema:
+        type: integer
+    Retry-After:
+      description: Seconds the client should wait before retrying after HTTP 429.
+      schema:
+        type: integer
+    X-Request-ID:
+      description: Correlation ID propagated or generated per HTTP request.
+      schema:
+        type: string
+  schemas:
+    ISO11784EID:
+      type: string
+      pattern: "^[0-9]{15}$"
+      example: "704000900000612"
+      description: 15-digit ISO 11784 electronic animal identifier.
+    ProblemDetail:
+      type: object
+      required: [type, title, status, detail]
+      properties:
+        type:
+          type: string
+          format: uri
+        title:
+          type: string
+        status:
+          type: integer
+        detail:
+          type: string
+        instance:
+          type: string
+    Farm:
+      type: object
+      properties:
+        id: { type: string }
+        tenant_id: { type: string }
+        name: { type: string }
+        timezone: { type: string, example: Asia/Ho_Chi_Minh }
+        total_animals: { type: integer }
+        in_heat_count: { type: integer }
+        health_alert_count: { type: integer }
+        suspected_injury_count: { type: integer }
+        repro_issue_count: { type: integer }
+        gateway_online: { type: boolean }
+        gateway_total: { type: integer }
+        tag_total: { type: integer }
+        tag_ok: { type: integer }
+        tag_off_animal: { type: integer }
+        tag_offline: { type: integer }
+        tag_low_battery: { type: integer }
+        last_sync_at: { type: string, format: date-time }
+    HeatEvent:
+      type: object
+      properties:
+        id: { type: string }
+        schema_version: { type: string }
+        farm_id: { type: string }
+        farm_name: { type: string }
+        vid: { type: string }
+        eid: { $ref: "#/components/schemas/ISO11784EID" }
+        group: { type: string }
+        reproductive_status: { type: string }
+        heat_intensity: { type: integer, minimum: 0, maximum: 100 }
+        heat_start_at: { type: string, format: date-time }
+        ai_window_start_at: { type: string, format: date-time }
+        ai_window_end_at: { type: string, format: date-time }
+        remaining_hours: { type: number }
+        urgency: { type: string, enum: [CRITICAL, OPTIMAL, EXPIRED, INSEMINATED] }
+        is_inseminated: { type: boolean }
+    ReproIssue:
+      type: object
+      properties:
+        id: { type: string }
+        farm_id: { type: string }
+        farm_name: { type: string }
+        vid: { type: string }
+        eid: { $ref: "#/components/schemas/ISO11784EID" }
+        issue_type: { type: string, enum: [Anestrous, "Irregular heats", "Pregnancy loss"] }
+        detected_at: { type: string, format: date-time }
+        detected_days_ago: { type: integer }
+    HealthAlert:
+      type: object
+      properties:
+        id: { type: string }
+        farm_id: { type: string }
+        farm_name: { type: string }
+        vid: { type: string }
+        eid: { $ref: "#/components/schemas/ISO11784EID" }
+        duration_hours: { type: integer }
+        health_index_pct: { type: integer, minimum: 0, maximum: 100 }
+        trend_6h: { type: string, enum: [Increasing, Decreasing, Stable] }
+        suspected_injury: { type: boolean }
+        injury_reason: { type: string }
+        severity: { type: string, enum: [P0, P1, P2, P3] }
+        triage_state: { type: string, enum: [NEW, INVESTIGATING, TREATING, RECOVERED] }
+        clinical_category: { type: string, enum: [INJURY_LAMENESS, MASTITIS, DIGESTIVE, OTHER] }
+        vet_note: { type: string }
+        withdrawal_days: { type: integer }
+    TriageUpdateRequest:
+      type: object
+      required: [next_state]
+      properties:
+        next_state: { type: string, enum: [NEW, INVESTIGATING, TREATING, RECOVERED] }
+        clinical_category: { type: string, enum: [INJURY_LAMENESS, MASTITIS, DIGESTIVE, OTHER] }
+        vet_note: { type: string }
+        withdrawal_days: { type: integer, minimum: 0, maximum: 365 }
+    CreateTicketRequest:
+      type: object
+      required: [farm_id, device_id, device_kind, issue_type]
+      properties:
+        farm_id: { type: string }
+        device_id: { type: string }
+        device_kind: { type: string, enum: [GATEWAY, ACTIVE_TAG, READER] }
+        issue_type: { type: string, enum: [OFF_ANIMAL, OFFLINE, LOW_BATTERY, GATEWAY_DOWN, WARRANTY] }
+        assigned_to: { type: string }
+        notes: { type: string }
+    MaintenanceTicket:
+      type: object
+      properties:
+        id: { type: string }
+        farm_id: { type: string }
+        farm_name: { type: string }
+        device_id: { type: string }
+        device_kind: { type: string }
+        issue_type: { type: string }
+        status: { type: string, enum: [OPEN, IN_PROGRESS, RESOLVED] }
+        assigned_to: { type: string }
+        notes: { type: string }
+        created_at: { type: string, format: date-time }
+    CorrelatedAlert:
+      type: object
+      properties:
+        id: { type: string }
+        farm_id: { type: string }
+        farm_name: { type: string }
+        category: { type: string }
+        severity: { type: string, enum: [P0, P1, P2, P3] }
+        title: { type: string }
+        description: { type: string }
+        entity_id: { type: string }
+        suppressed_count: { type: integer }
+        acknowledged: { type: boolean }
+        created_at: { type: string, format: date-time }
+    AuditLog:
+      type: object
+      properties:
+        id: { type: string }
+        tenant_id: { type: string }
+        farm_id: { type: string }
+        actor_id: { type: string }
+        actor_role: { type: string }
+        action: { type: string }
+        target_id: { type: string }
+        pre_state_json: { type: string }
+        post_state_json: { type: string }
+        created_at: { type: string, format: date-time }
+    TelemetryIngestPayload:
+      type: object
+      required: [farm_id, device_id, timestamp_utc, battery_pct, rssi_dbm, temperature_c, tag_state]
+      properties:
+        schema_version: { type: string, example: "1.0.0" }
+        tenant_id: { type: string, example: tbsg-vn }
+        farm_id: { type: string }
+        device_id: { type: string }
+        animal_eid: { $ref: "#/components/schemas/ISO11784EID" }
+        timestamp_utc: { type: string, format: date-time }
+        battery_pct: { type: number, minimum: 0, maximum: 100 }
+        rssi_dbm: { type: number, minimum: -120, maximum: 0 }
+        temperature_c: { type: number, minimum: -20, maximum: 60 }
+        voltage_v: { type: number, minimum: 0, maximum: 30 }
+        tag_state:
+          type: string
+          enum: [OK, Offline, "Not paired", "Active Tag is off animal", "Returned under warranty"]
+  responses:
+    Forbidden:
+      description: RBAC or cross-farm/cross-tenant isolation violation.
+      content:
+        application/problem+json:
+          schema: { $ref: "#/components/schemas/ProblemDetail" }
+    TooManyRequests:
+      description: Rate limit exceeded.
+      headers:
+        RateLimit-Limit: { $ref: "#/components/headers/RateLimit-Limit" }
+        RateLimit-Remaining: { $ref: "#/components/headers/RateLimit-Remaining" }
+        RateLimit-Reset: { $ref: "#/components/headers/RateLimit-Reset" }
+        Retry-After: { $ref: "#/components/headers/Retry-After" }
+      content:
+        application/problem+json:
+          schema: { $ref: "#/components/schemas/ProblemDetail" }
+paths:
+  /api/v1/healthz:
+    get:
+      summary: Service health check
+      responses:
+        "200":
+          description: Healthy
+  /api/v1/openapi.yaml:
+    get:
+      summary: OpenAPI 3.1 contract
+      responses:
+        "200":
+          description: OpenAPI YAML document
+  /api/v1/overview:
+    get:
+      summary: Multi-farm Command Center overview
+      responses:
+        "200":
+          description: Overview across accessible farms
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "429": { $ref: "#/components/responses/TooManyRequests" }
+  /api/v1/reproduction/heats:
+    get:
+      summary: List active heat events
+      parameters:
+        - name: farm_id
+          in: query
+          schema: { type: string }
+        - name: urgency
+          in: query
+          schema: { type: string }
+      responses:
+        "200":
+          description: List of heat events
+        "403": { $ref: "#/components/responses/Forbidden" }
+  /api/v1/reproduction/issues:
+    get:
+      summary: List reproductive issues
+      parameters:
+        - name: farm_id
+          in: query
+          schema: { type: string }
+        - name: type
+          in: query
+          schema: { type: string }
+      responses:
+        "200":
+          description: List of reproductive issues
+        "403": { $ref: "#/components/responses/Forbidden" }
+  /api/v1/health/alerts:
+    get:
+      summary: List health & suspected injury alerts
+      parameters:
+        - name: farm_id
+          in: query
+          schema: { type: string }
+        - name: suspected_injury
+          in: query
+          schema: { type: boolean }
+        - name: triage_state
+          in: query
+          schema: { type: string }
+      responses:
+        "200":
+          description: List of health alerts
+        "403": { $ref: "#/components/responses/Forbidden" }
+  /api/v1/health/alerts/{id}/triage:
+    post:
+      summary: Update veterinary triage state for a health alert
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/TriageUpdateRequest" }
+      responses:
+        "200":
+          description: Updated HealthAlert
+        "400":
+          description: Validation error
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404":
+          description: Alert not found
+  /api/v1/devices:
+    get:
+      summary: List gateways, active tags, and readers
+      parameters:
+        - name: farm_id
+          in: query
+          schema: { type: string }
+        - name: state
+          in: query
+          schema: { type: string }
+        - name: kind
+          in: query
+          schema: { type: string }
+      responses:
+        "200":
+          description: Consolidated device inventory
+        "403": { $ref: "#/components/responses/Forbidden" }
+  /api/v1/devices/tickets:
+    get:
+      summary: List maintenance tickets
+      parameters:
+        - name: farm_id
+          in: query
+          schema: { type: string }
+      responses:
+        "200":
+          description: Maintenance tickets
+    post:
+      summary: Create a maintenance ticket
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/CreateTicketRequest" }
+      responses:
+        "201":
+          description: Created MaintenanceTicket
+        "400":
+          description: Validation error
+        "403": { $ref: "#/components/responses/Forbidden" }
+  /api/v1/alerts:
+    get:
+      summary: List prioritized correlated alerts
+      parameters:
+        - name: farm_id
+          in: query
+          schema: { type: string }
+        - name: severity
+          in: query
+          schema: { type: string }
+      responses:
+        "200":
+          description: Correlated alerts
+        "403": { $ref: "#/components/responses/Forbidden" }
+  /api/v1/alerts/{id}/ack:
+    post:
+      summary: Acknowledge a correlated alert
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "200":
+          description: Acknowledged CorrelatedAlert
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404":
+          description: Alert not found
+  /api/v1/audit-logs:
+    get:
+      summary: List immutable audit logs
+      parameters:
+        - name: farm_id
+          in: query
+          schema: { type: string }
+      responses:
+        "200":
+          description: Audit log entries
+        "403": { $ref: "#/components/responses/Forbidden" }
+  /api/v1/farms/{farm_id}:
+    get:
+      summary: Canonical single-farm overview (RFC 3986 / RESTful resource)
+      parameters:
+        - { name: farm_id, in: path, required: true, schema: { type: string } }
+      responses:
+        "200": { description: Single-farm OverviewResponse }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { description: Farm not found }
+  /api/v1/activity:
+    get:
+      summary: List daily behavioral activity & herd group averages (paginated, default page_size=5)
+      parameters:
+        - { name: farm_id, in: query, schema: { type: string } }
+        - { name: q, in: query, schema: { type: string } }
+        - { name: page, in: query, schema: { type: integer, default: 1 } }
+        - { name: page_size, in: query, schema: { type: integer, default: 5, maximum: 100 } }
+      responses:
+        "200": { description: Activity rows and group summaries }
+        "403": { $ref: "#/components/responses/Forbidden" }
+  /api/v1/herd:
+    get:
+      summary: List animals in herd with reproductive summary counts
+      parameters:
+        - { name: farm_id, in: query, schema: { type: string } }
+        - { name: q, in: query, schema: { type: string } }
+        - { name: repro_status, in: query, schema: { type: string } }
+      responses:
+        "200": { description: Herd animals and summary counts }
+        "403": { $ref: "#/components/responses/Forbidden" }
+  /api/v1/animals/{vid}:
+    get:
+      summary: 360-degree animal & collar profile with 7-day telemetry
+      parameters:
+        - { name: vid, in: path, required: true, schema: { type: string } }
+      responses:
+        "200": { description: AnimalProfileResponse }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { description: Animal not found }
+  /api/v1/events:
+    get:
+      summary: List manual herd events and animal notes
+      parameters:
+        - { name: farm_id, in: query, schema: { type: string } }
+      responses:
+        "200": { description: Animal events }
+        "403": { $ref: "#/components/responses/Forbidden" }
+    post:
+      summary: Create manual herd event or animal note
+      responses:
+        "201": { description: Created AnimalEvent }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "422": { description: Validation error }
+  /api/v1/metrics:
+    get:
+      summary: Runtime HTTP RED metrics, DLQ count, and Circuit Breaker state
+      responses:
+        "200":
+          description: Metrics snapshot
+        "403": { $ref: "#/components/responses/Forbidden" }
+  /api/v1/ingest/telemetry:
+    post:
+      summary: Ingest normalized device telemetry packet
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/TelemetryIngestPayload" }
+      responses:
+        "202":
+          description: Telemetry accepted and applied
+        "400":
+          description: Malformed JSON payload (RFC 9457)
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "409":
+          description: Duplicate idempotency key (RFC 9457)
+        "422":
+          description: ISO 11784 / SI / UTC semantic validation error (RFC 9457)
+        "429": { $ref: "#/components/responses/TooManyRequests" }

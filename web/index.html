@@ -1,0 +1,666 @@
+<!DOCTYPE html>
+<html lang="vi" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self';">
+  <title>TBSG Monitoring Livestock</title>
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <link rel="stylesheet" href="/css/tokens.css">
+  <link rel="stylesheet" href="/css/lucian-021.css">
+  <link rel="stylesheet" href="/css/lucian-027.css">
+  <link rel="stylesheet" href="/css/lucian-040.css">
+  <link rel="stylesheet" href="/css/lucian-047.css">
+  <link rel="stylesheet" href="/css/lucian-070.css">
+  <link rel="stylesheet" href="/css/lucian-072.css">
+  <link rel="stylesheet" href="/css/lucian-095.css">
+  <link rel="stylesheet" href="/css/lucian-097.css">
+  <link rel="stylesheet" href="/css/app.css">
+  <script defer src="/js/i18n.js"></script>
+  <script defer src="/js/charts.js"></script>
+  <script defer src="/js/lucian-021.js"></script>
+  <script defer src="/js/lucian-027.js"></script>
+  <script defer src="/js/lucian-040.js"></script>
+  <script defer src="/js/lucian-047.js"></script>
+  <script defer src="/js/lucian-070.js"></script>
+  <script defer src="/js/lucian-072.js"></script>
+  <script defer src="/js/lucian-095.js"></script>
+  <script defer src="/js/lucian-097.js"></script>
+  <script defer src="/js/app.js"></script>
+</head>
+<body class="ux">
+  <a class="skip-link" href="#mainContent" data-i18n="skipToMain">Chuyển tới nội dung chính</a>
+
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand">
+        <button type="button" class="mobile-menu-btn" id="mobileMenuBtn" aria-label="Toggle navigation" aria-expanded="false">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+        </button>
+        <div class="brand-logo-wrap">
+          <img src="/img/tanbao-agtech-logo.png" alt="TANBAO AgTech" class="brand-logo-img">
+        </div>
+        <div class="brand-text">
+          <h1 data-i18n="appTitle">TANBAO AgTech · Trung tâm Điều hành 12 Trang trại</h1>
+          <p data-i18n="appSubtitle">Giám sát Sinh sản · Hoạt động · Sức khỏe · Thiết bị IoT</p>
+        </div>
+      </div>
+
+      <!-- Lucian UX/UI Prompt #027 · Expanding top-bar search -->
+      <div id="globalSearchBox" class="ux u027">
+        <div class="u027-field">
+          <button class="u027-go" type="button" aria-label="Search animals">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.2 4.2"/></svg>
+          </button>
+          <input class="u027-in" type="text" role="combobox" aria-expanded="false" aria-autocomplete="list" data-i18n-placeholder="globalSearchPlaceholder" placeholder="Tìm bò theo VID, EID, hoặc Mã Tag..." autocomplete="off">
+          <button class="u027-x" type="button" aria-label="Clear search">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7L7 17"/></svg>
+          </button>
+        </div>
+        <div class="u027-pop">
+          <p class="u027-sec" data-i18n="quickSearchLabel">Tra cứu nhanh</p>
+          <div class="u027-recent">
+            <button type="button" data-q="0100">VID 0100</button>
+            <button type="button" data-q="0617">VID 0617</button>
+            <button type="button" data-q="1102">VID 1102</button>
+            <button type="button" data-q="1104">VID 1104</button>
+          </div>
+          <p class="u027-sec" data-i18n="searchMatchesLabel">Kết quả khớp</p>
+          <ul class="u027-list" role="listbox" aria-label="Animal search results"></ul>
+        </div>
+      </div>
+
+      <div class="topbar-controls">
+        <div class="role-chip-wrap">
+          <label for="topFarmSelect" data-i18n="filterFarm">Trang trại</label>
+          <select id="topFarmSelect" name="farm"></select>
+        </div>
+
+        <div class="role-chip-wrap">
+          <label for="roleSelect" data-i18n="roleLabel">Vai trò</label>
+          <select id="roleSelect" name="role">
+            <option value="SYSTEM_OWNER">SYSTEM_OWNER</option>
+            <option value="FARM_MANAGER">FARM_MANAGER</option>
+            <option value="VET_BREEDER">VET_BREEDER</option>
+            <option value="DEVICE_TECH">DEVICE_TECH</option>
+          </select>
+        </div>
+
+        <!-- Lucian UX/UI Prompt #047 · Segmented control for vi-VN / en-GB -->
+        <div id="langSeg" class="u047-seg is-compact" role="radiogroup" data-i18n-aria="langAria" aria-label="Ngôn ngữ hiển thị">
+          <span class="u047-knob" aria-hidden="true"></span>
+          <button class="u047-opt" type="button" role="radio" data-value="vi-VN" aria-checked="true">vi-VN</button>
+          <button class="u047-opt" type="button" role="radio" data-value="en-GB" aria-checked="false">en-GB</button>
+        </div>
+
+        <!-- Lucian UX/UI Prompt #021 · Day-night sky switch -->
+        <div class="theme-switch-slot">
+          <div class="ux u021">
+            <button class="u021-sw" type="button" role="switch" aria-checked="false" data-i18n-aria="themeAria" aria-label="Chuyển giao diện Sáng / Tối">
+              <span class="u021-halo" aria-hidden="true"><i></i><i></i><i></i></span>
+              <span class="u021-stars" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></span>
+              <span class="u021-clouds" aria-hidden="true"><i></i><i></i></span>
+              <span class="u021-knob" aria-hidden="true"><span class="u021-moon"><i></i><i></i><i></i></span></span>
+            </button>
+          </div>
+        </div>
+
+        <button type="button" class="btn" id="refreshBtn">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>
+          <span data-i18n="refreshBtn">Làm mới</span>
+        </button>
+      </div>
+    </header>
+
+    <div class="app-workspace">
+      <!-- Lucian UX/UI Prompt #040 · Expanding side rail (Datamars navigation) -->
+      <aside id="sideRail" class="ux u040 is-wide">
+        <nav class="u040-rail" aria-label="Datamars Primary Navigation">
+          <div class="u040-top">
+            <span class="u040-logo" aria-hidden="true">
+              <svg viewBox="0 0 24 24"><path d="M4 13a8 8 0 0 1 16 0v4a2 2 0 0 1-2 2h-2v-6h4M4 13v4a2 2 0 0 0 2 2h2v-6H4"/></svg>
+            </span>
+            <span class="u040-name">DATAMARS PRO</span>
+          </div>
+          <button class="u040-tog" type="button" aria-expanded="true" aria-label="Collapse navigation">
+            <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3.5L10.5 8 6 12.5"/></svg>
+          </button>
+
+          <ul class="u040-nav">
+            <li class="u040-hl" role="presentation"></li>
+            <li>
+              <button class="u040-it" type="button" data-view="home" aria-current="page">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-6.5 8 6.5V19a1 1 0 0 1-1 1h-4.5v-5h-5v5H5a1 1 0 0 1-1-1z"/></svg>
+                <span data-i18n="navHome">Trang chủ</span>
+              </button>
+            </li>
+            <li>
+              <button class="u040-it" type="button" data-view="reproduction">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7-4.35-7-10a4 4 0 0 1 7-2.65A4 4 0 0 1 19 11c0 5.65-7 10-7 10z"/></svg>
+                <span data-i18n="navReproduction">Sinh sản</span>
+                <em class="u040-bd is-warn" id="railBadgeRepro"></em>
+              </button>
+            </li>
+            <li>
+              <button class="u040-it" type="button" data-view="activity">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19V5M4 19h16M8 15v-4M13 15V8M18 15v-6"/></svg>
+                <span data-i18n="navActivity">Hoạt động</span>
+              </button>
+            </li>
+            <li>
+              <button class="u040-it" type="button" data-view="health">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h4l3-7 4 14 3-7h4"/></svg>
+                <span data-i18n="navHealth">Sức khỏe &amp; Chấn thương</span>
+                <em class="u040-bd" id="railBadgeHealth"></em>
+              </button>
+            </li>
+            <li>
+              <button class="u040-it" type="button" data-view="herd">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="9" r="3.5"/><circle cx="16.5" cy="10.5" r="2.5"/><path d="M3 19a6 6 0 0 1 12 0M14 19a4.5 4.5 0 0 1 7 0"/></svg>
+                <span data-i18n="navHerd">Đàn bò (My herd)</span>
+              </button>
+            </li>
+            <li>
+              <button class="u040-it" type="button" data-view="devices">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="7" width="16" height="10" rx="2"/><path d="M8 7V4m8 3V4M9 12h6"/></svg>
+                <span data-i18n="navDevices">Thiết bị IoT</span>
+                <em class="u040-bd" id="railBadgeDevices"></em>
+              </button>
+            </li>
+            <li>
+              <button class="u040-it" type="button" data-view="compliance">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 4v5c0 5.25-3.4 9.74-8 11-4.6-1.26-8-5.75-8-11V7l8-4z"/><path d="M9 12l2 2 4-4"/></svg>
+                <span data-i18n="navCompliance">Hệ thống &amp; Audit</span>
+              </button>
+            </li>
+          </ul>
+
+          <div class="u040-me">
+            <i aria-hidden="true">PP</i>
+            <span>Phuc Pham<small id="railRoleLabel">SYSTEM_OWNER</small></span>
+            <button type="button" class="u040-logout-btn" id="authActionBtn" title="Đăng xuất / Đăng nhập" aria-label="Đăng xuất / Đăng nhập">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5"/><path d="M21 12H9"/></svg>
+            </button>
+          </div>
+        </nav>
+      </aside>
+
+      <div class="workspace-main">
+        <div id="farmFilterBanner" class="farm-filter-banner" hidden>
+          <div>
+            <span data-i18n="filteringByFarm">Đang lọc theo trang trại:</span>
+            <strong id="farmFilterName"></strong>
+          </div>
+          <button type="button" class="btn btn-sm" id="clearFarmFilterBtn" data-i18n="allFarmsBtn">Tất cả 12 Trang trại</button>
+        </div>
+
+        <div id="problemBanner" class="problem-banner" role="alert" hidden></div>
+
+        <main id="mainContent" tabindex="-1">
+          <!-- VIEW 1: HOME -->
+          <section id="panel-home" class="tab-panel is-active" aria-label="Home">
+            <div id="kpiStrip" class="kpi-grid" aria-live="polite"></div>
+
+            <div class="home-charts-row">
+              <!-- Lucian #095 Morphing 12-Farm Comparison Chart -->
+              <div id="farmCompareChartHost"></div>
+              <!-- Lucian #097 Interactive Active Tag Fleet Donut -->
+              <div id="tagDonutHost"></div>
+            </div>
+
+            <div class="home-quick-row">
+              <div class="card">
+                <div class="card-head">
+                  <h2 data-i18n="eventsSyncTitle">Sự kiện &amp; Đồng bộ Active Tag</h2>
+                  <span class="pill pill-ok" data-i18n="activeTagSyncOk">Active Tag Sync: Hoàn tất</span>
+                </div>
+                <div class="sync-pill-row">
+                  <div>
+                    <strong data-i18n="quickOpsLabel">Thao tác nhanh hiện trường</strong>
+                    <div class="card-sub" data-i18n="quickOpsSub">Ghi nhận phối giống, khám thai, điều trị hoặc ghi chú bò</div>
+                  </div>
+                  <div class="quick-actions-bar">
+                    <button type="button" class="btn btn-primary btn-sm" id="openEventBtn" data-i18n="addEventBtn">+ Thêm sự kiện</button>
+                    <button type="button" class="btn btn-sm" id="openNoteBtn" data-i18n="addNoteBtn">+ Thêm ghi chú bò</button>
+                  </div>
+                </div>
+                <ul id="homeEventsList" class="events-mini-list"></ul>
+              </div>
+
+              <div class="card">
+                <div class="card-head">
+                  <h2 data-i18n="alertsTitle">Cảnh báo Tương quan Ưu tiên (P0–P3)</h2>
+                </div>
+                <!-- Lucian UX/UI Prompt #072 · Collapsing inline alerts -->
+                <div id="correlatedAlertsBox" class="ux u072">
+                  <div class="u072-list" role="region" aria-label="Priority correlated alerts"></div>
+                  <div class="u072-empty" hidden>
+                    <div class="u072-chk" aria-hidden="true">
+                      <svg viewBox="0 0 24 24"><path d="M5 12.5l5 5 9-9.5"/></svg>
+                    </div>
+                    <p data-i18n="alertsAllClear">Tất cả cảnh báo đã được xác nhận</p>
+                    <button type="button" class="btn btn-sm" id="reloadAlertsBtn" data-i18n="alertsRestoreBtn">Tải lại cảnh báo</button>
+                  </div>
+                </div>
+                <div id="correlatedAlertsPagination"></div>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="card-head">
+                <div>
+                  <h2 data-i18n="farmMatrixTitle">Ma trận 12 Trang trại</h2>
+                  <p class="card-sub" data-i18n="farmMatrixSub">Nhấn vào trang trại để lọc dữ liệu toàn bảng điều khiển</p>
+                </div>
+                <div class="toolbar">
+                  <div class="field">
+                    <label for="farmMatrixSearch" class="sr-only" data-i18n="filterFarm">Trang trại</label>
+                    <input id="farmMatrixSearch" class="input" type="search" data-i18n-placeholder="searchFarmPlaceholder" placeholder="Tìm tên trang trại...">
+                  </div>
+                  <div class="field">
+                    <label for="farmMatrixStatusFilter" class="sr-only" data-i18n="colStatus">Trạng thái</label>
+                    <select id="farmMatrixStatusFilter" class="select">
+                      <option value="" data-i18n="allStates">Tất cả trạng thái</option>
+                      <option value="online" data-i18n="gatewayOnline">Gateway Trực tuyến</option>
+                      <option value="offline" data-i18n="gatewayOffline">Gateway Mất kết nối</option>
+                    </select>
+                  </div>
+                </div>
+              </div>
+              <div id="farmMatrixGrid" class="farm-matrix"></div>
+              <div id="farmMatrixPagination"></div>
+            </div>
+          </section>
+
+          <!-- VIEW 2: REPRODUCTION -->
+          <section id="panel-reproduction" class="tab-panel" aria-label="Reproduction" hidden>
+            <div class="card">
+              <div class="card-head">
+                <h2 data-i18n="reproTitle">Theo dõi Động dục &amp; Sinh sản</h2>
+                <div class="toolbar">
+                  <!-- Lucian UX/UI Prompt #047 · Segmented sub-view control -->
+                  <div id="reproSubSeg" class="u047-seg" role="radiogroup" aria-label="Reproduction sub-view">
+                    <span class="u047-knob" aria-hidden="true"></span>
+                    <button class="u047-opt" type="button" role="radio" data-value="in-heat" aria-checked="true" data-i18n="reproSubHeat">Đang động dục (In heat)</button>
+                    <button class="u047-opt" type="button" role="radio" data-value="issues" aria-checked="false" data-i18n="reproSubIssues">Lỗi sinh sản (Repro issues)</button>
+                  </div>
+                  <div class="field">
+                    <label for="reproFarmSelect" data-i18n="filterFarm">Trang trại</label>
+                    <select id="reproFarmSelect" class="select"></select>
+                  </div>
+                </div>
+              </div>
+              <div id="reproContent"></div>
+            </div>
+          </section>
+
+          <!-- VIEW 3: ACTIVITY -->
+          <section id="panel-activity" class="tab-panel" aria-label="Activity" hidden>
+            <div class="card">
+              <div class="card-head">
+                <h2 data-i18n="activityTitle">Giám sát Hoạt động &amp; Nhai lại (Activity)</h2>
+                <div class="toolbar">
+                  <div class="field">
+                    <label for="activitySearchInput" data-i18n="searchVidLabel">Tìm VID / Nhóm</label>
+                    <input id="activitySearchInput" class="input" type="search" placeholder="VD: 0100, Fresh...">
+                  </div>
+                  <div class="field">
+                    <label for="activityFarmSelect" data-i18n="filterFarm">Trang trại</label>
+                    <select id="activityFarmSelect" class="select"></select>
+                  </div>
+                </div>
+              </div>
+
+              <div class="card">
+                <div class="chart-card-head">
+                  <h3 data-i18n="activityGroupChartTitle">Biểu đồ Trung bình Hoạt động theo Nhóm (phút/ngày)</h3>
+                  <button type="button" class="btn btn-sm chart-expand-btn" id="expandActivityChartBtn" data-i18n="expandChartBtn">⤢ Phóng to</button>
+                </div>
+                <div id="activityGroupChartHost"></div>
+              </div>
+
+              <h3 data-i18n="activityTableTitle">Chi tiết Hành vi Từng Cá thể</h3>
+              <div id="activityTableWrap"></div>
+            </div>
+          </section>
+
+          <!-- VIEW 4: HEALTH & INJURY -->
+          <section id="panel-health" class="tab-panel" aria-label="Health" hidden>
+            <div class="card">
+              <div class="card-head">
+                <h2 data-i18n="healthTitle">Phân loại Bò Bị thương &amp; Sức khỏe</h2>
+                <div class="toolbar">
+                  <div id="healthInjurySeg" class="u047-seg" role="radiogroup" aria-label="Injury filter">
+                    <span class="u047-knob" aria-hidden="true"></span>
+                    <button class="u047-opt" type="button" role="radio" data-value="all" aria-checked="true" data-i18n="filterAllHealth">Tất cả cảnh báo</button>
+                    <button class="u047-opt" type="button" role="radio" data-value="injury" aria-checked="false" data-i18n="filterInjuryOnly">Chỉ nghi chấn thương</button>
+                  </div>
+                  <div class="field">
+                    <label for="healthTriageFilter" data-i18n="filterTriageState">Trạng thái xử lý</label>
+                    <select id="healthTriageFilter" class="select">
+                      <option value="" data-i18n="allStates">Tất cả trạng thái</option>
+                      <option value="NEW">NEW</option>
+                      <option value="INVESTIGATING">INVESTIGATING</option>
+                      <option value="TREATING">TREATING</option>
+                      <option value="RECOVERED">RECOVERED</option>
+                    </select>
+                  </div>
+                  <div class="field">
+                    <label for="healthFarmSelect" data-i18n="filterFarm">Trang trại</label>
+                    <select id="healthFarmSelect" class="select"></select>
+                  </div>
+                  <button type="button" class="btn btn-sm" id="exportVietgahpBtn" data-i18n="exportVietgahpBtn">Xuất Sổ Thú y (CSV)</button>
+                </div>
+              </div>
+              <div id="healthGrid" class="health-grid"></div>
+            </div>
+          </section>
+
+          <!-- VIEW 5: MY HERD -->
+          <section id="panel-herd" class="tab-panel" aria-label="My herd" hidden>
+            <div class="card">
+              <div class="card-head">
+                <h2 data-i18n="herdTitle">Quản lý Đàn bò (My herd)</h2>
+                <div class="toolbar">
+                  <div class="field">
+                    <label for="herdSearchInput" data-i18n="searchVidLabel">Tìm VID / EID / Tag</label>
+                    <input id="herdSearchInput" class="input" type="search" placeholder="0100 / 704...">
+                  </div>
+                  <div class="field">
+                    <label for="herdReproFilter" data-i18n="colReproStatus">Trạng thái sinh sản</label>
+                    <select id="herdReproFilter" class="select">
+                      <option value="">All</option>
+                      <option value="Open">Open</option>
+                      <option value="Inseminated">Inseminated</option>
+                      <option value="Pregnant">Pregnant</option>
+                      <option value="Not pregnant">Not pregnant</option>
+                      <option value="Fresh">Fresh</option>
+                    </select>
+                  </div>
+                  <div class="field">
+                    <label for="herdFarmSelect" data-i18n="filterFarm">Trang trại</label>
+                    <select id="herdFarmSelect" class="select"></select>
+                  </div>
+                  <button type="button" class="btn btn-primary" id="herdAddEventBtn" data-i18n="addEventBtn">+ Thêm sự kiện</button>
+                </div>
+              </div>
+
+              <div class="home-charts-row">
+                <div id="herdSummaryDonutHost"></div>
+                <div class="card">
+                  <h3 data-i18n="herdEventsTitle">Nhật ký Sự kiện &amp; Ghi chú Gần đây</h3>
+                  <ul id="herdEventsList" class="events-mini-list"></ul>
+                </div>
+              </div>
+
+              <div id="herdTableWrap"></div>
+            </div>
+          </section>
+
+          <!-- VIEW 6: MY DEVICES -->
+          <section id="panel-devices" class="tab-panel" aria-label="My devices" hidden>
+            <div class="card">
+              <div class="card-head">
+                <h2 data-i18n="devicesTitle">Sức khỏe Thiết bị IoT (Active Tag · Gateway · Readers &amp; Indicators)</h2>
+                <div class="toolbar">
+                  <div class="field">
+                    <label for="deviceTagStateFilter" data-i18n="filterTagState">Trạng thái Active Tag</label>
+                    <select id="deviceTagStateFilter" class="select">
+                      <option value="" data-i18n="allStates">Tất cả trạng thái</option>
+                      <option value="OK">OK</option>
+                      <option value="Active Tag is off animal">Active Tag is off animal</option>
+                      <option value="Offline">Offline</option>
+                      <option value="Not paired">Not paired</option>
+                      <option value="Returned under warranty">Returned under warranty</option>
+                      <option value="Not paired,Returned under warranty">Not paired / Warranty</option>
+                    </select>
+                  </div>
+                  <div class="field">
+                    <label for="deviceFarmSelect" data-i18n="filterFarm">Trang trại</label>
+                    <select id="deviceFarmSelect" class="select"></select>
+                  </div>
+                  <button type="button" class="btn btn-primary" id="openTicketModalBtn" data-i18n="createTicketBtn">Tạo Phiếu Bảo trì</button>
+                </div>
+              </div>
+
+              <div class="home-charts-row">
+                <div id="devicesDonutHost"></div>
+                <div class="card">
+                  <h3 data-i18n="readersSection">Đầu đọc EID &amp; Bộ chỉ thị Cân (Readers &amp; Indicators)</h3>
+                  <div id="readersGrid" class="gateway-grid"></div>
+                  <div id="readersPagination"></div>
+                </div>
+              </div>
+
+              <div class="card-head">
+                <h3 data-i18n="gatewaysSection">Cổng mạng Trang trại (Gateways)</h3>
+                <div class="toolbar">
+                  <div class="field">
+                    <label for="gatewaySearchInput" class="sr-only" data-i18n="gatewaysSection">Gateways</label>
+                    <input id="gatewaySearchInput" class="input" type="search" data-i18n-placeholder="searchGatewayPlaceholder" placeholder="Tìm gateway, MAC hoặc trang trại...">
+                  </div>
+                  <div class="field">
+                    <label for="gatewayStatusFilter" class="sr-only" data-i18n="colStatus">Trạng thái</label>
+                    <select id="gatewayStatusFilter" class="select">
+                      <option value="" data-i18n="allStates">Tất cả trạng thái</option>
+                      <option value="online" data-i18n="gatewayOnline">Gateway Trực tuyến</option>
+                      <option value="offline" data-i18n="gatewayOffline">Gateway Mất kết nối</option>
+                    </select>
+                  </div>
+                </div>
+              </div>
+              <div id="gatewayGrid" class="gateway-grid"></div>
+              <div id="gatewayPagination"></div>
+
+              <h3 data-i18n="tagsSection">Danh sách Active Tag (Vòng cổ / Thẻ tai)</h3>
+              <div id="tagsTableWrap"></div>
+
+              <h3 data-i18n="ticketsSection">Phiếu Bảo trì Hiện có</h3>
+              <div id="ticketsTableWrap"></div>
+            </div>
+          </section>
+
+          <!-- VIEW 7: COMPLIANCE & OPS -->
+          <section id="panel-compliance" class="tab-panel" aria-label="Compliance" hidden>
+            <div class="card">
+              <div class="card-head">
+                <h2 data-i18n="complianceTitle">Kiểm soát Truy cập (RBAC), Giới hạn Tần suất &amp; Kiểm toán</h2>
+              </div>
+
+              <div class="audit-grid">
+                <article class="kpi-card">
+                  <span class="kpi-label" data-i18n="rateLimitCard">Giới hạn Tần suất API (Rate Limit)</span>
+                  <strong class="kpi-value"><span id="rlRemainingVal">—</span> / <span id="rlLimitVal">—</span></strong>
+                  <span class="kpi-sub mono" id="rlMetaVal">HTTP —</span>
+                </article>
+
+                <article class="kpi-card">
+                  <span class="kpi-label" data-i18n="rbacCard">Cô lập Trang trại theo RBAC</span>
+                  <strong class="mono" id="rbacCurrentScope">SYSTEM_OWNER → ALL</strong>
+                  <div class="quick-actions-bar">
+                    <button type="button" class="btn btn-sm" id="rbacTestBtn" data-i18n="rbacTestBtn">Thử truy cập trái phép (VN-LOI TUOI FARM)</button>
+                    <button type="button" class="btn btn-sm btn-primary" id="sendTestEmailBtn" data-i18n="sendTestEmailBtn">Gửi Email Cảnh báo Thử</button>
+                  </div>
+                </article>
+
+                <article class="kpi-card">
+                  <span class="kpi-label" data-i18n="obsCard">Giám sát Hệ thống (RED &amp; DLQ)</span>
+                  <strong class="kpi-value"><span id="obsReqTotal">—</span> req · <span id="obsErrTotal">—</span> err</strong>
+                  <span class="kpi-sub mono" id="obsMetaVal">DLQ: — · CB: — · ReqID: —</span>
+                </article>
+
+                <article class="kpi-card">
+                  <span class="kpi-label" data-i18n="schemaCard">Cấu hình Dữ liệu &amp; Bảo mật</span>
+                  <strong data-i18n="schemaCardValue">EID 15 số · Audit Log · RBAC</strong>
+                  <span class="kpi-sub" data-i18n="schemaCardSub">Phân quyền trang trại · Nhật ký kiểm toán · Cảnh báo SMTP</span>
+                </article>
+              </div>
+
+              <h3 data-i18n="auditTableTitle">Nhật ký Kiểm toán Hệ thống</h3>
+              <div id="auditTableWrap"></div>
+            </div>
+          </section>
+        </main>
+      </div>
+    </div>
+  </div>
+
+  <!-- 360° Animal & Collar Profile Drawer -->
+  <div id="animalProfileModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="profileModalTitle" hidden>
+    <div class="drawer drawer-wide">
+      <div class="drawer-head">
+        <h2 id="profileModalTitle" data-i18n="animalProfileTitle">Hồ sơ 360° Cá thể Bò &amp; Thiết bị</h2>
+        <button type="button" class="btn btn-sm" data-close-modal="animalProfileModal" aria-label="Close">×</button>
+      </div>
+      <div id="animalProfileBody"></div>
+    </div>
+  </div>
+
+  <!-- Fullscreen Interactive Chart Zoom Modal -->
+  <div id="chartZoomModal" class="modal-backdrop modal-backdrop-center" role="dialog" aria-modal="true" aria-labelledby="chartZoomTitle" hidden>
+    <div class="chart-zoom-dialog">
+      <div class="drawer-head">
+        <h2 id="chartZoomTitle">Biểu đồ Chi tiết</h2>
+        <button type="button" class="btn btn-sm" data-close-modal="chartZoomModal" aria-label="Close">×</button>
+      </div>
+      <div id="chartZoomBody"></div>
+    </div>
+  </div>
+
+  <!-- Vet Triage Modal / Drawer -->
+  <div id="triageModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="triageModalTitle" hidden>
+    <div class="drawer">
+      <div class="drawer-head">
+        <h2 id="triageModalTitle" data-i18n="vetTriageTitle">Hồ sơ Phân loại Thú y</h2>
+        <button type="button" class="btn btn-sm" data-close-modal="triageModal" aria-label="Close">×</button>
+      </div>
+      <div id="triageAnimalMeta" class="card-sub mono"></div>
+      <form id="triageForm" class="drawer-form">
+        <input type="hidden" id="triageAlertId">
+        <div class="field">
+          <label for="triageNextState" data-i18n="nextStateLabel">Chuyển trạng thái</label>
+          <select id="triageNextState" class="select" required>
+            <option value="INVESTIGATING">INVESTIGATING</option>
+            <option value="TREATING">TREATING</option>
+            <option value="RECOVERED">RECOVERED</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="triageCategory" data-i18n="clinicalCatLabel">Chẩn đoán lâm sàng</label>
+          <select id="triageCategory" class="select" required>
+            <option value="INJURY_LAMENESS">INJURY_LAMENESS</option>
+            <option value="MASTITIS">MASTITIS</option>
+            <option value="DIGESTIVE">DIGESTIVE</option>
+            <option value="OTHER">OTHER</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="triageWithdrawal" data-i18n="withdrawalDaysLabel">Thời gian ngừng thuốc (ngày)</label>
+          <input id="triageWithdrawal" class="input" type="number" min="0" max="120" value="0" required>
+        </div>
+        <div class="field">
+          <label for="triageNote" data-i18n="vetNoteLabel">Ghi chú bác sĩ thú y</label>
+          <textarea id="triageNote" class="textarea" required></textarea>
+        </div>
+        <div class="drawer-actions">
+          <button type="button" class="btn" data-close-modal="triageModal" data-i18n="cancelBtn">Hủy</button>
+          <button type="submit" class="btn btn-primary" data-i18n="saveTriageBtn">Lưu phân loại</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Create Maintenance Ticket Modal -->
+  <div id="ticketModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="ticketModalTitle" hidden>
+    <div class="drawer">
+      <div class="drawer-head">
+        <h2 id="ticketModalTitle" data-i18n="ticketModalTitle">Tạo Phiếu Bảo trì Thiết bị</h2>
+        <button type="button" class="btn btn-sm" data-close-modal="ticketModal" aria-label="Close">×</button>
+      </div>
+      <form id="ticketForm" class="drawer-form">
+        <div class="field">
+          <label for="ticketFarmSelect" data-i18n="filterFarm">Trang trại</label>
+          <select id="ticketFarmSelect" class="select" required></select>
+        </div>
+        <div class="field">
+          <label for="ticketDeviceKind" data-i18n="deviceKindLabel">Loại thiết bị</label>
+          <select id="ticketDeviceKind" class="select" required>
+            <option value="ACTIVE_TAG">ACTIVE_TAG</option>
+            <option value="GATEWAY">GATEWAY</option>
+            <option value="READER">READER</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="ticketDeviceId" data-i18n="deviceIdLabel">Mã thiết bị</label>
+          <input id="ticketDeviceId" class="input" type="text" required placeholder="AT-09-0058">
+        </div>
+        <div class="field">
+          <label for="ticketIssueType" data-i18n="issueTypeLabel">Loại sự cố</label>
+          <select id="ticketIssueType" class="select" required>
+            <option value="OFF_ANIMAL">OFF_ANIMAL</option>
+            <option value="OFFLINE">OFFLINE</option>
+            <option value="LOW_BATTERY">LOW_BATTERY</option>
+            <option value="GATEWAY_DOWN">GATEWAY_DOWN</option>
+            <option value="WARRANTY">WARRANTY</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="ticketAssignedTo" data-i18n="assignedToLabel">Phân công cho</label>
+          <input id="ticketAssignedTo" class="input" type="text" required value="tech-field-01">
+        </div>
+        <div class="field">
+          <label for="ticketNotes" data-i18n="notesLabel">Mô tả kỹ thuật</label>
+          <textarea id="ticketNotes" class="textarea" required></textarea>
+        </div>
+        <div class="drawer-actions">
+          <button type="button" class="btn" data-close-modal="ticketModal" data-i18n="cancelBtn">Hủy</button>
+          <button type="submit" class="btn btn-primary" data-i18n="submitTicketBtn">Gửi phiếu bảo trì</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Add Animal Event / Note Modal -->
+  <div id="eventModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="eventModalTitle" hidden>
+    <div class="drawer">
+      <div class="drawer-head">
+        <h2 id="eventModalTitle" data-i18n="addEventModalTitle">Thêm Sự kiện / Ghi chú Đàn bò</h2>
+        <button type="button" class="btn btn-sm" data-close-modal="eventModal" aria-label="Close">×</button>
+      </div>
+      <form id="eventForm" class="drawer-form">
+        <div class="field">
+          <label for="eventFarmSelect" data-i18n="filterFarm">Trang trại</label>
+          <select id="eventFarmSelect" class="select" required></select>
+        </div>
+        <div class="field">
+          <label for="eventVidInput" data-i18n="colAnimalVid">VID Bò</label>
+          <input id="eventVidInput" class="input" type="text" required placeholder="0100">
+        </div>
+        <div class="field">
+          <label for="eventTypeSelect" data-i18n="eventTypeLabel">Loại sự kiện</label>
+          <select id="eventTypeSelect" class="select" required>
+            <option value="INSEMINATION">INSEMINATION (Phối giống)</option>
+            <option value="PREGNANCY_CHECK">PREGNANCY_CHECK (Khám thai)</option>
+            <option value="TREATMENT">TREATMENT (Điều trị thú y)</option>
+            <option value="HOOF_TRIM">HOOF_TRIM (Sửa móng / Chấn thương)</option>
+            <option value="NOTE">NOTE (Ghi chú cá thể)</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="eventNoteInput" data-i18n="notesLabel">Nội dung chi tiết</label>
+          <textarea id="eventNoteInput" class="textarea" required></textarea>
+        </div>
+        <div class="drawer-actions">
+          <button type="button" class="btn" data-close-modal="eventModal" data-i18n="cancelBtn">Hủy</button>
+          <button type="submit" class="btn btn-primary" data-i18n="saveEventBtn">Lưu sự kiện</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Lucian UX/UI Prompt #070 · Stacking toast stack -->
+  <div id="toastStack" class="ux u070" aria-live="polite" aria-relevant="additions">
+    <div class="u070-stack"></div>
+  </div>
+</body>
+</html>

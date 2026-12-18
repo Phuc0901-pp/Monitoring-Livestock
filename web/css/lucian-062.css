@@ -1,0 +1,457 @@
+/* Lucian UX/UI Prompt #062 · MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/#062 */
+/* Adapted to responsive min(420px, 100%) card with TANBAO AgTech logo & real HS256 JWT feedback */
+
+.u062 {
+  position: relative;
+  width: min(420px, 100%);
+  max-width: 100%;
+  min-height: 552px;
+  border-radius: 26px;
+  background: var(--ux-surface);
+  box-shadow: 0 0 0 1px var(--ux-line), 0 28px 58px -32px var(--ux-shadow-strong);
+  overflow: hidden;
+}
+
+.u062.shake {
+  animation: u062-no 0.5s cubic-bezier(0.36, 0.07, 0.19, 0.97);
+}
+
+@keyframes u062-no {
+  15% { transform: translateX(-9px) rotate(-0.6deg); }
+  30% { transform: translateX(8px) rotate(0.5deg); }
+  45% { transform: translateX(-6px); }
+  60% { transform: translateX(4px); }
+  75% { transform: translateX(-2px); }
+}
+
+.u062-pane {
+  position: absolute;
+  inset: 0;
+  padding: 28px 26px 26px;
+  display: flex;
+  flex-direction: column;
+  transition: transform 0.6s var(--ux-ease), opacity 0.4s;
+}
+
+.u062-brand-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.u062-brand-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 6px 12px;
+  border-radius: 12px;
+  background: #ffffff;
+  box-shadow: 0 0 0 1px var(--ux-line);
+}
+
+.u062-brand-logo {
+  display: block;
+  height: 32px;
+  width: auto;
+  object-fit: contain;
+}
+
+.u062-sec-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 10px;
+  border-radius: 999px;
+  background: var(--ux-surface-2);
+  color: var(--ux-ink-2);
+  font-size: 11px;
+  font-weight: 700;
+  font-family: var(--font-mono);
+}
+
+.u062-sec-tag svg {
+  width: 13px;
+  height: 13px;
+  fill: none;
+  stroke: var(--ux-mint);
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.u062-pane h2,
+.u062-pane h3 {
+  margin: 18px 0 4px;
+  font-size: 23px;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  color: var(--ux-ink);
+}
+
+.u062-pane > p {
+  margin: 0 0 20px;
+  font-size: 13.5px;
+  color: var(--ux-ink-3);
+}
+
+.u062-f {
+  position: relative;
+  margin-bottom: 14px;
+}
+
+.u062-f label {
+  display: block;
+  margin-bottom: 6px;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--ux-ink-2);
+}
+
+.u062-box {
+  position: relative;
+  display: flex;
+  align-items: center;
+  height: 52px;
+  border-radius: 15px;
+  background: var(--ux-surface-2);
+  box-shadow: inset 0 0 0 1.5px var(--ux-line);
+  transition: box-shadow 0.25s, background-color 0.25s;
+}
+
+.u062-box:focus-within {
+  background: var(--ux-surface);
+  box-shadow: inset 0 0 0 1.5px var(--ux-accent), 0 0 0 4px var(--ux-accent-soft);
+}
+
+.u062-f.bad .u062-box {
+  box-shadow: inset 0 0 0 1.5px var(--ux-danger);
+  background: color-mix(in srgb, var(--ux-danger) 6%, var(--ux-surface));
+}
+
+.u062-box input {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  border: 0;
+  padding: 0 16px;
+  background: none;
+  font-family: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--ux-ink);
+  outline: none;
+}
+
+.u062-box input:focus-visible {
+  outline: none;
+}
+
+.u062-box input::placeholder {
+  color: var(--ux-ink-3);
+  font-weight: 500;
+}
+
+.u062-eye {
+  width: 44px;
+  height: 44px;
+  margin-right: 4px;
+  border: 0;
+  padding: 0;
+  border-radius: 12px;
+  display: grid;
+  place-items: center;
+  background: none;
+  color: var(--ux-ink-3);
+  cursor: pointer;
+  transition: color 0.2s;
+}
+
+.u062-eye:hover {
+  color: var(--ux-ink);
+}
+
+.u062-eye:focus-visible {
+  outline: 2px solid var(--ux-accent);
+  outline-offset: -4px;
+}
+
+.u062-eye svg {
+  width: 22px;
+  height: 22px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.9;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.u062-lid {
+  transform-origin: 12px 12px;
+  transition: transform 0.35s var(--ux-spring);
+}
+
+.u062-eye[aria-pressed="false"] .u062-lid {
+  transform: scaleY(0.5);
+}
+
+.u062-slash {
+  stroke-dasharray: 24;
+  stroke-dashoffset: 0;
+  transition: stroke-dashoffset 0.35s var(--ux-ease);
+}
+
+.u062-eye[aria-pressed="true"] .u062-slash {
+  stroke-dashoffset: 24;
+}
+
+.u062-caps {
+  position: absolute;
+  right: 0;
+  top: 0;
+  font-size: 11.5px;
+  font-weight: 800;
+  color: var(--ux-warn);
+  opacity: 0;
+  transition: opacity 0.2s;
+}
+
+.u062-caps.on {
+  opacity: 1;
+}
+
+.u062-err {
+  display: grid;
+  grid-template-rows: 0fr;
+  transition: grid-template-rows 0.35s var(--ux-ease);
+}
+
+.u062-err > span {
+  overflow: hidden;
+  min-height: 0;
+  font-size: 12.5px;
+  font-weight: 650;
+  color: var(--ux-danger);
+}
+
+.u062-err > span::before {
+  content: "";
+  display: block;
+  height: 7px;
+}
+
+.u062-f.bad .u062-err {
+  grid-template-rows: 1fr;
+}
+
+.u062-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 12px;
+  font-size: 12px;
+  color: var(--ux-ink-3);
+}
+
+.u062-session-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 600;
+}
+
+.u062-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--ux-mint);
+}
+
+.u062-go {
+  position: relative;
+  align-self: center;
+  width: 100%;
+  height: 54px;
+  margin-top: auto;
+  border: 0;
+  border-radius: 17px;
+  background: linear-gradient(120deg, #10235b, #0f52ba);
+  color: #ffffff;
+  font-family: inherit;
+  font-size: 15.5px;
+  font-weight: 700;
+  cursor: pointer;
+  overflow: hidden;
+  box-shadow: 0 12px 24px -12px rgba(15, 82, 186, 0.65);
+  transition: width 0.45s var(--ux-spring), border-radius 0.45s var(--ux-spring), background-color 0.4s, transform 0.3s var(--ux-spring);
+}
+
+.u062-go:hover:not(.busy):not(.ok) {
+  filter: brightness(1.06);
+}
+
+.u062-go:active {
+  transform: scale(0.97);
+}
+
+.u062-go:focus-visible {
+  outline: 2px solid var(--ux-accent);
+  outline-offset: 3px;
+}
+
+.u062-go span {
+  transition: opacity 0.2s;
+}
+
+.u062-go i {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 22px;
+  height: 22px;
+  margin: -11px 0 0 -11px;
+  border-radius: 50%;
+  border: 2.5px solid currentColor;
+  border-right-color: transparent;
+  opacity: 0;
+  animation: u062-spin 0.7s linear infinite;
+}
+
+.u062-go svg {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 26px;
+  height: 26px;
+  margin: -13px 0 0 -13px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.u062-go svg path {
+  stroke-dasharray: 26;
+  stroke-dashoffset: 26;
+  transition: stroke-dashoffset 0.4s var(--ux-ease) 0.1s;
+}
+
+.u062-go.busy,
+.u062-go.ok {
+  width: 54px;
+  border-radius: 27px;
+}
+
+.u062-go.busy span,
+.u062-go.ok span {
+  opacity: 0;
+}
+
+.u062-go.busy i {
+  opacity: 1;
+}
+
+.u062-go.ok {
+  background: var(--ux-mint);
+  color: #ffffff;
+}
+
+.u062-go.ok svg path {
+  stroke-dashoffset: 0;
+}
+
+@keyframes u062-spin {
+  to { transform: rotate(360deg); }
+}
+
+.u062-hi {
+  transform: translateX(100%);
+  opacity: 0;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+}
+
+.u062.is-in .u062-login {
+  transform: translateX(-30%);
+  opacity: 0;
+  pointer-events: none;
+}
+
+.u062.is-in .u062-hi {
+  transform: none;
+  opacity: 1;
+}
+
+.u062-av {
+  width: 84px;
+  height: 84px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: linear-gradient(135deg, #10235b, #007a78);
+  color: #ffffff;
+  font-size: 24px;
+  font-weight: 800;
+  box-shadow: 0 0 0 6px var(--ux-surface), 0 0 0 8px var(--ux-mint);
+}
+
+.u062-hi h3 {
+  margin-top: 22px;
+}
+
+.u062-hi-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+  margin-top: 20px;
+}
+
+.u062-hi-enter,
+.u062-hi-back {
+  min-height: 44px;
+  padding: 0 18px;
+  border: 0;
+  border-radius: 999px;
+  font-family: inherit;
+  font-size: 13.5px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.u062-hi-enter {
+  background: linear-gradient(120deg, #10235b, #0f52ba);
+  color: #ffffff;
+}
+
+.u062-hi-back {
+  background: var(--ux-surface-2);
+  color: var(--ux-ink);
+}
+
+.u062-hi-enter:focus-visible,
+.u062-hi-back:focus-visible {
+  outline: 2px solid var(--ux-accent);
+  outline-offset: 2px;
+}
+
+@media (max-width: 420px) {
+  .u062 {
+    min-height: 520px;
+    border-radius: 22px;
+  }
+  .u062-pane {
+    padding: 22px 18px 20px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .u062.shake {
+    animation: none;
+  }
+  .u062-go i {
+    animation: none;
+  }
+}

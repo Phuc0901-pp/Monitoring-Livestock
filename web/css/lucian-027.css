@@ -1,0 +1,213 @@
+/* Lucian UX/UI Prompt #027 · MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/#027
+   Adapted as global fluid top-bar animal/tag search combobox (VID, EID, Active Tag ID). */
+
+.u027 {
+  position: relative;
+  flex: 1 1 260px;
+  max-width: 420px;
+  min-width: 200px;
+}
+
+.u027-field {
+  position: relative;
+  height: 44px;
+  width: 100%;
+  border-radius: 12px;
+  background: var(--ux-surface-2);
+  box-shadow: inset 0 0 0 1px var(--ux-line);
+  transition: background-color .25s, box-shadow .25s;
+}
+
+.u027.is-open .u027-field,
+.u027-field:focus-within {
+  background: var(--ux-surface);
+  box-shadow: inset 0 0 0 2px var(--ux-accent);
+}
+
+.u027-go {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 42px;
+  height: 44px;
+  border: 0;
+  padding: 0;
+  border-radius: 12px;
+  background: none;
+  color: var(--ux-ink-2);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+}
+
+.u027-go svg,
+.u027-x svg {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+
+.u027-in {
+  width: 100%;
+  height: 44px;
+  border: 0;
+  outline: 0;
+  background: none;
+  padding: 0 40px 0 40px;
+  font-size: 13.5px;
+  color: var(--ux-ink);
+  box-sizing: border-box;
+}
+
+.u027-in::placeholder {
+  color: var(--ux-ink-3);
+}
+
+.u027-x {
+  position: absolute;
+  right: 4px;
+  top: 4px;
+  width: 36px;
+  height: 36px;
+  border: 0;
+  padding: 0;
+  border-radius: 9px;
+  background: var(--ux-surface-2);
+  color: var(--ux-ink-2);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  opacity: 0;
+  pointer-events: none;
+  transform: scale(.7);
+  transition: opacity .2s, transform .35s var(--ux-spring);
+}
+
+.u027.has-query .u027-x {
+  opacity: 1;
+  pointer-events: auto;
+  transform: none;
+}
+
+.u027-pop {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 52px;
+  z-index: 1050;
+  padding: 12px 10px 10px;
+  border-radius: 16px;
+  background: var(--ux-surface);
+  box-shadow: 0 0 0 1px var(--ux-line), var(--shadow-lg);
+  opacity: 0;
+  transform: translateY(-8px) scale(.98);
+  pointer-events: none;
+  visibility: hidden;
+  transition: opacity .2s var(--ux-ease), transform .35s var(--ux-spring), visibility 0s .25s;
+}
+
+.u027.is-open .u027-pop {
+  opacity: 1;
+  transform: none;
+  pointer-events: auto;
+  visibility: visible;
+  transition: opacity .22s var(--ux-ease), transform .35s var(--ux-spring), visibility 0s 0s;
+}
+
+.u027-sec {
+  margin: 0 8px 6px;
+  font-size: 11px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: .05em;
+  color: var(--ux-ink-3);
+}
+
+.u027-recent {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin: 0 6px 10px;
+}
+
+.u027-recent button {
+  height: 28px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--ux-surface-2);
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--ux-ink-2);
+  cursor: pointer;
+}
+
+.u027-recent button:hover {
+  color: var(--ux-ink);
+  background: var(--ux-surface-3);
+}
+
+.u027-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  max-height: 240px;
+  overflow-y: auto;
+}
+
+.u027-opt {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  cursor: pointer;
+  transition: background-color .16s var(--ux-ease);
+}
+
+.u027-opt:hover,
+.u027-opt[aria-selected="true"] {
+  background: var(--ux-surface-2);
+}
+
+.u027-opt i {
+  width: 30px;
+  height: 30px;
+  flex: none;
+  border-radius: 8px;
+  background: var(--ux-accent-soft);
+  color: var(--ux-accent);
+  font-style: normal;
+  font-size: 11px;
+  font-weight: 800;
+  display: grid;
+  place-items: center;
+}
+
+.u027-opt b {
+  display: block;
+  font-size: 13.5px;
+  font-weight: 700;
+}
+
+.u027-opt b mark {
+  background: none;
+  color: var(--ux-accent);
+  font-weight: 850;
+}
+
+.u027-opt small {
+  display: block;
+  font-size: 11.5px;
+  color: var(--ux-ink-3);
+}
+
+.u027-empty {
+  padding: 20px 8px;
+  text-align: center;
+  font-size: 13px;
+  color: var(--ux-ink-3);
+}
